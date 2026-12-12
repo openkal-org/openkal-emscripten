@@ -21,12 +21,12 @@ provides    = ["mcpp:kernel-abi=openkal"]
 # form no cycle refuses the other one before anything is compiled.
 requires    = ["mcpp:c-abi"]
 authors     = ["mcpplibs"]
-repo        = "https://github.com/mcpplibs/openkal-emscripten"
+repo        = "https://github.com/openkal-org/openkal-emscripten"
 
 [dependencies]
 # Every patch release of the specification's minor version (openkal clause 8): 0.27, the converged
 # surface.
-openkal = { git = "https://github.com/mcpplibs/openkal.git", branch = "eco/converge" }   # "^0.27.0" once released
+openkal = { git = "https://github.com/openkal-org/openkal.git", branch = "eco/converge" }   # "^0.27.0" once released
 
 [build]
 # THE DIALECT FLAGS ARE THE SAME AS EVERY OTHER IMPLEMENTATION'S AND THE REASON

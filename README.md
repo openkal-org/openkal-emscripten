@@ -1,6 +1,6 @@
 # openkal-emscripten
 
-An implementation of [openkal](https://github.com/mcpplibs/openkal) for
+An implementation of [openkal](https://github.com/openkal-org/openkal) for
 Emscripten, written **above** a C library rather than beneath one.
 
 Every other implementation in this ecosystem is written on a kernel's own
