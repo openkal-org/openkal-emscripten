@@ -324,6 +324,18 @@ int kal_fs_open_dir(kal_dir base, const char* name, kal_uintptr len,
 int kal_fs_open(kal_dir base, const char* name, kal_uintptr len,
                 kal_uintptr flags, kal_file* out) {
     if (out == nullptr) return kal_err_invalid;
+    // A file with no name (openkal 0.27, clause 7.23): a file of the embedding's file system,
+    // made under /tmp and unlinked at once, so that only a handle reaches it; `base' and `name'
+    // are not consulted.
+    if (flags & KAL_OPEN_ANONYMOUS) {
+        if (len != 0) return kal_err_invalid;
+        char t[] = "/tmp/openkal-XXXXXX";
+        const int fd = ::mkstemp(t);
+        if (fd < 0) return oke::translate(errno);
+        ::unlink(t);
+        *out = kal_file{ oke::pack(fd) };
+        return kal_ok;
+    }
     const int b = oke::unpack(base.h);
     if (b < 0) return kal_err_invalid;
     char n[kMaxName + 1];
