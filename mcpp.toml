@@ -26,7 +26,7 @@ repo        = "https://github.com/openkal-org/openkal-emscripten"
 [dependencies]
 # Every patch release of the specification's minor version (openkal clause 8): 0.27, the converged
 # surface.
-openkal = { git = "https://github.com/openkal-org/openkal.git", branch = "eco/converge" }   # "^0.27.0" once released
+openkal = "^0.27.0"
 
 [build]
 # THE DIALECT FLAGS ARE THE SAME AS EVERY OTHER IMPLEMENTATION'S AND THE REASON
