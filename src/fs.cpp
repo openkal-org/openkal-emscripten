@@ -1,4 +1,5 @@
 #include "sys.h"
+#include "internal.h"
 #include "handle.h"
 #include "rights.h"
 #include <openkal/fs.h>
@@ -323,6 +324,18 @@ int kal_fs_open_dir(kal_dir base, const char* name, kal_uintptr len,
 int kal_fs_open(kal_dir base, const char* name, kal_uintptr len,
                 kal_uintptr flags, kal_file* out) {
     if (out == nullptr) return kal_err_invalid;
+    // A file with no name (openkal 0.27, clause 7.23): a file of the embedding's file system,
+    // made under /tmp and unlinked at once, so that only a handle reaches it; `base' and `name'
+    // are not consulted.
+    if (flags & KAL_OPEN_ANONYMOUS) {
+        if (len != 0) return kal_err_invalid;
+        char t[] = "/tmp/openkal-XXXXXX";
+        const int fd = ::mkstemp(t);
+        if (fd < 0) return oke::translate(errno);
+        ::unlink(t);
+        *out = kal_file{ oke::pack(fd) };
+        return kal_ok;
+    }
     const int b = oke::unpack(base.h);
     if (b < 0) return kal_err_invalid;
     char n[kMaxName + 1];
@@ -367,7 +380,7 @@ int kal_fs_open(kal_dir base, const char* name, kal_uintptr len,
     return kal_ok;
 }
 
-void kal_fs_close_dir(kal_dir d) {
+void oke_fs_close_dir(kal_dir d) {
     const int fd = oke::unpack(d.h);
     if (fd < 0) return;
     // Before the close, because after it the number may already name another
@@ -377,7 +390,7 @@ void kal_fs_close_dir(kal_dir d) {
     ::close(fd); oke::retire(d.h);
 }
 
-void kal_fs_close_file(kal_file f) {
+void oke_fs_close_file(kal_file f) {
     const int fd = oke::unpack(f.h);
     if (fd >= 0) { ::close(fd); oke::retire(f.h); }
 }
@@ -390,7 +403,7 @@ void kal_fs_close_file(kal_file f) {
 // to the unpacking routine reads as a packed handle naming the descriptor
 // BELOW it. Nothing in a machine word can tell the two apart, so the
 // conversion exists exactly once and in this direction only.
-kal_stream kal_fs_stream(kal_file f) {
+kal_stream oke_fs_stream(kal_file f) {
     const int fd = oke::unpack(f.h);
     return kal_stream{fd < 0 ? ~static_cast<kal_uintptr>(0)
                              : static_cast<kal_uintptr>(fd)};
