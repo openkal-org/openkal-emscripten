@@ -19,7 +19,8 @@ get right is the places where the C library's vocabulary and openkal's do
 ## What 0.16.0 changes (openkal 0.27)
 
 openkal 0.27 converges the surface (its `docs/model.md` is the model, `docs/migration/0.27.md` the
-names), and this implementation follows it; nothing behaves differently.
+names), and this implementation follows it: what it provided behaves as before under the new names, and what is
+new is stated here.
 
 - **One release and one stream view** (`src/handle.cpp`): `kal_close` and `kal_stream_of` dispatch on
   the handle's kind.
@@ -28,6 +29,8 @@ names), and this implementation follows it; nothing behaves differently.
 - **`openkal.conn`** (`src/conn.cpp`): the stream shape alone, through the embedding's proxy, as
   `openkal.net` was. A wasm module starts no program and has no local socket that carries descriptors,
   so a pair, the message shapes and the stream with handles are `kal_err_not_supported`.
+- **A file with no name** (`KAL_OPEN_ANONYMOUS`): a file of the embedding's file system made under `/tmp`
+  and unlinked at once, so that only a handle reaches it.
 
 The sections below use the names of the openkal each version was written against.
 
@@ -295,10 +298,10 @@ implementation in its source:
 
 ```toml
 [dependencies]
-openkal = "0.26.0"
+openkal = "0.27.0"
 
 [target.'cfg(os = "emscripten")'.dependencies]
-openkal-emscripten = "0.15.1"
+openkal-emscripten = "0.16.0"
 ```
 
 ## Licence
