@@ -2,6 +2,16 @@
 
 Newest first, as the README kept them before it was shortened; the README states the current release.
 
+## What 0.16.1 corrects
+
+A connection or a listener the embedding cannot carry is refused, not fatal. Emscripten's sockets are
+WebSockets: under node both a connection and a listener are the `ws` module's, and in a page a listener
+does not exist. Where the transport is missing, Emscripten's library threw in JavaScript (`Cannot find
+module 'ws'`) and the program ended inside `listen` or `connect`. Each is now asked first (`src/net.cpp`)
+and answered `kal_err_not_supported`: under node without `ws`, both; in a page, a listener. Measured under
+node without `ws`: `kal_conn_listen` and `kal_conn_open` at 127.0.0.1 return `kal_err_not_supported` and the
+program goes on.
+
 ## What 0.16.0 changes (openkal 0.27)
 
 openkal 0.27 converges the surface (its `docs/model.md` is the model, `docs/migration/0.27.md` the

@@ -11,12 +11,12 @@ vocabulary and openkal's do not correspond.
 openkal = "^0.27.0"
 
 [target.'cfg(os = "emscripten")'.dependencies]
-openkal-emscripten = "^0.16.0"
+openkal-emscripten = "^0.16.1"
 ```
 
 | | |
 |---|---|
-| Release | 0.16.0, for openkal 0.27 |
+| Release | 0.16.1, for openkal 0.27 |
 | Interfaces | twelve: `version`, `abort`, `stream`, `memory`, `env`, `time`, `random`, `fs` (MEMFS), `terminal`, `conn` and `datagram` (over a WebSocket proxy), `timeout`; `openkal.task` in a `-pthread` link only |
 | Absent | `openkal.process`, `openkal.exec`, `openkal.space`: a program that starts one fails at link, naming the symbol |
 | Target | `wasm32-emscripten` (the row names its payload, `emsdk`; `mcpp run` executes the module with `node`) |
