@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <emscripten.h>
 
 // SOCKETS EXIST ON THIS PLATFORM AND ARE NOT WHAT THEY LOOK LIKE, WHICH IS THE
 // REASON THIS INTERFACE IS PROVIDED WITH A CAPABILITY WORD RATHER THAN OMITTED.
@@ -87,12 +88,44 @@ int family_of(const kal_endpoint* e) {
     return e->addr_len == 4 ? AF_INET : AF_INET6;
 }
 
+// WHERE A SOCKET CAN STAND IS ASKED BEFORE ONE IS MADE. Emscripten's sockets are
+// WebSockets: under node a connection and a listener are the `ws' module's, which
+// the embedding provides or does not; in a page a connection is the page's own
+// WebSocket, and a listener is nothing (a page accepts no connection). Where the
+// transport is missing, Emscripten's library throws in JavaScript and the whole
+// program ends, so a call could never return the condition. Asked here instead,
+// and answered kal_err_not_supported: the interface is provided (the symbols are
+// honest), and this call is not one this embedding can make. Asked once a run.
+bool node_has_ws() {
+    static int known = -1;
+    if (known < 0)
+        known = EM_ASM_INT({
+            if (typeof process === 'undefined' || !process.versions || !process.versions.node) return 0;
+            try {
+                if (typeof require !== 'function') return 0;
+                require.resolve('ws');
+                return 1;
+            } catch (e) {
+                return 0;
+            }
+        });
+    return known == 1;
+}
+
+bool in_node() {
+    return EM_ASM_INT({ return (typeof process !== 'undefined' && process.versions && process.versions.node) ? 1 : 0; }) == 1;
+}
+
+bool can_connect() { return in_node() ? node_has_ws() : EM_ASM_INT({ return typeof WebSocket !== 'undefined' ? 1 : 0; }) == 1; }
+bool can_listen() { return in_node() && node_has_ws(); }
+
 }  // namespace
 
 extern "C" {
 
 int oke_net_connect(const kal_endpoint* to, kal_conn* out) {
     if (to == nullptr || out == nullptr) return kal_err_invalid;
+    if (!can_connect()) return kal_err_not_supported;
     sockaddr_storage ss{};
     socklen_t len = 0;
     if (!to_sockaddr(to, &ss, &len)) return kal_err_invalid;
@@ -111,6 +144,7 @@ int oke_net_connect(const kal_endpoint* to, kal_conn* out) {
 
 int oke_net_listen(const kal_endpoint* local, kal_listener* out) {
     if (local == nullptr || out == nullptr) return kal_err_invalid;
+    if (!can_listen()) return kal_err_not_supported;
     sockaddr_storage ss{};
     socklen_t len = 0;
     if (!to_sockaddr(local, &ss, &len)) return kal_err_invalid;

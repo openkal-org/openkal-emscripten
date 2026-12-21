@@ -287,6 +287,43 @@ jobs:
             || { echo "::error::a variable with a name of 300 bytes was not found by its name"; exit 1; }
           echo "  ok  a variable with a name of 300 bytes is found by its name"
 
+      - name: A connection and a listener the embedding cannot carry are refused, and the program goes on
+        run: |
+          set -euo pipefail
+          # The runner's node has no `ws` module: both are kal_err_not_supported, not a JavaScript throw.
+          work="$RUNNER_TEMP/nows"
+          rm -rf "$work"; mkdir -p "$work/src"
+          impl="$(pwd)"
+          cat > "$work/mcpp.toml" << TOML
+          [package]
+          name = "nows"
+          version = "0.1.0"
+
+          [dependencies]
+          openkal = { path = "$impl/.spec" }
+          openkal-emscripten = { path = "$impl" }
+          TOML
+          cat > "$work/src/main.cpp" << 'CPP'
+          #include <openkal/conn.h>
+          import openkal.conn;
+          int main() {
+            kal_endpoint at{};
+            at.addr_len = 4; at.addr[0] = 127; at.addr[3] = 1;
+            kal_place place{};
+            place.size = sizeof place;
+            place.endpoint = &at;
+            kal_listener l{};
+            if (kal_conn_listen(0, &place, &l) != kal_err_not_supported) return 1;
+            at.port = 9;
+            kal_conn c{};
+            if (kal_conn_open(0, &place, &c) != kal_err_not_supported) return 2;
+            return 0;
+          }
+          CPP
+          ( cd "$work" && timeout 300 mcpp run --target wasm32-emscripten ) \
+            || { echo "::error::a listener or a connection under node without ws was not refused"; exit 1; }
+          echo "  ok  a listener and a connection the embedding cannot carry are kal_err_not_supported"
+
       - name: Point at the specification's working tree
         run: |
           # run-conformance.sh has already done this; it is repeated because a
